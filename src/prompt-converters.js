@@ -944,10 +944,9 @@ export function cachingAtDepthForOpenRouterClaude(messages, cachingAtDepth) {
             const contentPartCount = content.length;
             content[contentPartCount - 1].cache_control = {
                 type: 'ephemeral',
+            };
         }
-      }
     }
-  }
 }
 
 /**
