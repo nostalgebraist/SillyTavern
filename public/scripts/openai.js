@@ -1473,7 +1473,11 @@ export async function prepareOpenAIMessages({
         promptManager.setChatCompletion(chatCompletion);
 
         if (oai_settings.squash_system_messages && dryRun == false) {
-            await chatCompletion.squashSystemMessages();
+            // Determine if this is a Claude model
+            const isClaudeModel = oai_settings.chat_completion_source === chat_completion_sources.CLAUDE ||
+                (oai_settings.chat_completion_source === chat_completion_sources.OPENROUTER && 
+                 oai_settings.openrouter_model && oai_settings.openrouter_model.toLowerCase().includes('claude'));
+            await chatCompletion.squashSystemMessages(isClaudeModel);
         }
 
         // All information is up-to-date, render.
@@ -2965,9 +2969,10 @@ export class ChatCompletion {
 
     /**
      * Combines consecutive system messages into one if they have no name attached.
+     * @param {boolean} isClaudeModel - Whether the model being used is a Claude model
      * @returns {Promise<void>}
      */
-    async squashSystemMessages() {
+    async squashSystemMessages(isClaudeModel = false) {
         const excludeList = ['newMainChat', 'newChat', 'groupNudge'];
         this.messages.collection = this.messages.flatten();
 
@@ -2986,7 +2991,16 @@ export class ChatCompletion {
 
             if (shouldSquash(message)) {
                 if (lastMessage && shouldSquash(lastMessage)) {
-                    lastMessage.content += '\n' + message.content;
+                    if (isClaudeModel) {
+                        // For Claude models, create content blocks instead of concatenating strings
+                        if (!Array.isArray(lastMessage.content)) {
+                            lastMessage.content = [{ type: 'text', text: lastMessage.content }];
+                        }
+                        lastMessage.content.push({ type: 'text', text: message.content });
+                    } else {
+                        // For non-Claude models, concatenate with newline
+                        lastMessage.content += '\n' + message.content;
+                    }
                     lastMessage.tokens = await tokenHandler.countAsync({ role: lastMessage.role, content: lastMessage.content });
                 }
                 else {
