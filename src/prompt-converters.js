@@ -932,6 +932,22 @@ export function cachingAtDepthForOpenRouterClaude(messages, cachingAtDepth) {
             previousRoleName = messages[i].role;
         }
     }
+    if (messages[0].role === 'system') {
+        const content = messages[0].content;
+        if (typeof content === 'string') {
+            messages[0].content = [{
+                type: 'text',
+                text: content,
+                cache_control: { type: 'ephemeral' },
+            }];
+        } else {
+            const contentPartCount = content.length;
+            content[contentPartCount - 1].cache_control = {
+                type: 'ephemeral',
+        }
+      }
+    }
+  }
 }
 
 /**
