@@ -2281,7 +2281,7 @@ async function sendOpenAIRequest(type, messages, signal) {
         generate_data['seed'] = oai_settings.seed;
     }
 
-    if (isOAI && /^(o1|o3|o4)/.test(oai_settings.openai_model)) {
+    if (isOAI && /^(o1|o3|o4|gpt-5)/.test(oai_settings.openai_model)) {
         generate_data.max_completion_tokens = generate_data.max_tokens;
         delete generate_data.max_tokens;
         delete generate_data.logprobs;
@@ -2436,6 +2436,7 @@ export function getStreamingReply(data, state, { chatCompletionSource = null, ov
  * @returns {import('./logprobs.js').TokenLogprobs[] | null} converted logprobs
  */
 function parseChatCompletionLogprobs(data) {
+    // console.log('parseChatCompletionLogprobs', data);
     if (!data) {
         return null;
     }
@@ -2496,6 +2497,7 @@ function parseOpenAIChatLogprobs(logprobs) {
  * @returns {import('./logprobs.js').TokenLogprobs[] | null} converted logprobs
  */
 function parseOpenAITextLogprobs(logprobs) {
+    // console.log('parseOpenAITextLogprobs', logprobs);
     const { tokens, token_logprobs, top_logprobs } = logprobs ?? {};
 
     if (!Array.isArray(tokens)) {

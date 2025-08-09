@@ -1076,6 +1076,7 @@ export function parseTextgenLogprobs(token, logprobs) {
         case APHRODITE:
         case MANCER:
         case INFERMATICAI:
+        case GENERIC:
         case OOBA: {
             /** @type {Record<string, number>[]} */
             const topLogprobs = logprobs.top_logprobs;

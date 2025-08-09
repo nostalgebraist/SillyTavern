@@ -506,6 +506,7 @@ function withVirtualWhitespace(text, span) {
  * @param {string | null} continueFrom  - for 'continue' generations, the prompt
  */
 export function saveLogprobsForActiveMessage(logprobs, continueFrom) {
+    console.log('saveLogprobsForActiveMessage', logprobs, continueFrom);
     if (!logprobs) {
         // non-streaming APIs could return null data
         return;
@@ -561,6 +562,7 @@ function getActiveMessageLogprobData() {
     }
 
     const hash = getMessageHash(chat[chat.length - 1]);
+    console.log('getActiveMessageLogprobData', state.messageLogprobs);
     return state.messageLogprobs.get(hash) || null;
 }
 
