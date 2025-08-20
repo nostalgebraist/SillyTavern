@@ -1047,7 +1047,7 @@ export async function generateTextGenWithStreaming(generate_data, signal) {
             } else {
                 const newText = data?.choices?.[0]?.text || data?.content || '';
                 text += newText;
-                logprobs = parseTextgenLogprobs(newText, data.choices?.[0]?.logprobs || data?.completion_probabilities);
+                logprobs = newText ? parseTextgenLogprobs(newText, data.choices?.[0]?.logprobs || data?.completion_probabilities) : null;
                 state.reasoning += data?.choices?.[0]?.reasoning ?? '';
             }
 
@@ -1076,7 +1076,15 @@ export function parseTextgenLogprobs(token, logprobs) {
         case APHRODITE:
         case MANCER:
         case INFERMATICAI:
-        case GENERIC:
+        case GENERIC: {
+            // replace Ġ with space in top_logprobs
+            // top_logprobs is an array of objects like {'Ġth': 0.0001, 'ĠWhen: 0.0002, 'Ġthe': 0.0003}
+            // we need to preserve that structure while replacing Ġ with space in each key
+            // including putting it in a singleton list
+            const topLogprobs = Object.entries(logprobs.top_logprobs[0]).map(([key, prob]) => [key.replace('Ġ', ' '), prob]);
+            console.log('parseTextgenLogprobs', token, topLogprobs);
+            return { token, topLogprobs };
+        }
         case OOBA: {
             /** @type {Record<string, number>[]} */
             const topLogprobs = logprobs.top_logprobs;
@@ -1125,11 +1133,14 @@ export function parseTabbyLogprobs(data) {
         return null;
     }
 
-    // Convert string offsets list to tokens
-    const tokens = offsets?.map((offset, index) => {
-        const nextOffset = offsets[index + 1] || text.length;
-        return text.substring(offset, nextOffset);
-    });
+    // // Convert string offsets list to tokens
+    // const tokens = offsets?.map((offset, index) => {
+    //     const nextOffset = offsets[index + 1] || text.length;
+    //     return text.substring(offset, nextOffset);
+    // });
+    const tokens = data?.choices?.[0]?.logprobs?.tokens.map(token => token.replace('Ġ', ' '));
+    // replace Ġ with space
+    // const tokens = data?.choices?.[0]?.logprobs?.tokens.map(token => token.replace('Ġ', ' '));
 
     const topLogprobs = data?.choices?.[0]?.logprobs?.top_logprobs?.map(x => ({ top_logprobs: [x] }));
     return tokens?.map((token, index) => parseTextgenLogprobs(token, topLogprobs[index])) || null;

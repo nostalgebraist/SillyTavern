@@ -3532,6 +3532,7 @@ class StreamingProcessor {
         }
 
         syncMesToSwipe(messageId);
+        console.log('onFinishStreaming continueMessage', this.continueMessage);
         saveLogprobsForActiveMessage(this.messageLogprobs.filter(Boolean), this.continueMessage);
         await saveChatConditional();
         unblockGeneration();
@@ -6010,6 +6011,7 @@ function parseAndSaveLogprobs(data, continueFrom) {
             return;
     }
 
+    console.log('continueFrom', continueFrom || 'null');
     saveLogprobsForActiveMessage(logprobs, continueFrom);
 }
 
