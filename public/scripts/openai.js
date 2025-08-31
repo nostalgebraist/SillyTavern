@@ -922,8 +922,23 @@ async function populateChatHistory(messages, prompts, chatCompletion, type = nul
             await chatMessage.setName(messageName);
         }
 
+
+        // console.log('in zone, imageInlining is', imageInlining);
+        // console.log('in zone, chatPrompt.image is', chatPrompt.image);
+        // console.log('in zone, chatPrompt.role is', chatPrompt.role);
+        // console.log('in zone, messages.length is', messages.length);
+        // console.log('in zone, index is', index);
+
         if (imageInlining && chatPrompt.image) {
             await chatMessage.addImage(chatPrompt.image);
+        } else if (imageInlining && index === 0 && !chatPrompt.image && chatPrompt.role === 'user' && messages.length > 1) {
+            console.log('in zone, imageInlining is true, index is 0, chatPrompt.image is false, chatPrompt.role is user, messages.length is greater than 1');
+            // check if previous message is an assistant message with an image
+            const previousMessage = messages[1];
+            if (previousMessage.role === 'assistant' && previousMessage.image) {
+                console.log('in zone, adding image to chatMessage');
+                await chatMessage.addImage(previousMessage.image);
+            }
         }
 
         if (videoInlining && chatPrompt.video) {
@@ -2465,9 +2480,9 @@ export function getStreamingReply(data, state, { chatCompletionSource = null, ov
         }
         return data.choices?.[0]?.delta?.content || '';
     } else if (chat_completion_source === chat_completion_sources.OPENROUTER) {
-        console.log(data?.choices?.[0]?.delta, 'delta')
-        console.log(data?.choices?.[0]?.delta?.images?.[0], 'images[0]')
-        console.log(data?.choices?.[0]?.delta?.images?.[0].image_url.url, 'images[0].image_url.url')
+        // console.log(data?.choices?.[0]?.delta, 'delta')
+        // console.log(data?.choices?.[0]?.delta?.images?.[0], 'images[0]')
+        // console.log(data?.choices?.[0]?.delta?.images?.[0].image_url.url, 'images[0].image_url.url')
         const image = data?.choices?.[0]?.delta?.images?.[0].image_url.url
         if (image) {
             state.image = image;
