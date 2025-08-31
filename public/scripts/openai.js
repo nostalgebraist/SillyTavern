@@ -2444,10 +2444,22 @@ export function getStreamingReply(data, state, { chatCompletionSource = null, ov
             state.reasoning += data?.delta?.thinking || '';
         }
         return data?.delta?.text || '';
-    } else if ([chat_completion_sources.MAKERSUITE, chat_completion_sources.VERTEXAI].includes(chat_completion_source)) {
-        const inlineData = data?.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData;
-        if (inlineData) {
-            state.image = `data:${inlineData.mimeType};base64,${inlineData.data}`;
+    } else if ([chat_completion_sources.MAKERSUITE, chat_completion_sources.VERTEXAI, chat_completion_sources.OPENROUTER].includes(chat_completion_source)) {
+        console.log('hi')
+        // handle openrouter case
+        if (chat_completion_source === chat_completion_sources.OPENROUTER) {
+            console.log(data?.choices?.[0]?.delta, 'delta')
+            console.log(data?.choices?.[0]?.delta?.images?.[0], 'images[0]')
+            console.log(data?.choices?.[0]?.delta?.images?.[0].image_url.url, 'images[0].image_url.url')
+            const image = data?.choices?.[0]?.delta?.images?.[0].image_url.url
+            if (image) {
+                state.image = image;
+            }
+        } else {
+            const inlineData = data?.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData;
+            if (inlineData) {
+                state.image = `data:${inlineData.mimeType};base64,${inlineData.data}`;
+            }
         }
         if (show_thoughts) {
             state.reasoning += (data?.candidates?.[0]?.content?.parts?.filter(x => x.thought)?.map(x => x.text)?.[0] || '');
