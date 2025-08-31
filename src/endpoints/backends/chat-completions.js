@@ -1570,6 +1570,9 @@ router.post('/generate', function (request, response) {
         const isGemini = /google\/gemini/.test(request.body.model);
         if (isGemini) {
             bodyParams['safety_settings'] = GEMINI_SAFETY;
+            if (request.body.model.includes('2.5-flash-image')) {
+                bodyParams['modalities'] = ['text', 'image'];
+            }
         }
     } else if (request.body.chat_completion_source === CHAT_COMPLETION_SOURCES.CUSTOM) {
         apiUrl = request.body.custom_url;
