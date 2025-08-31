@@ -899,7 +899,10 @@ async function populateChatHistory(messages, prompts, chatCompletion, type = nul
         chatCompletion.insert(message, 'chatHistory');
     }
 
+    console.log('calling isImageInliningSupported')
+
     const imageInlining = isImageInliningSupported();
+    console.log('imageInlining', imageInlining)
     const videoInlining = isVideoInliningSupported();
     const canUseTools = ToolManager.isToolCallingSupported();
 
@@ -2444,23 +2447,7 @@ export function getStreamingReply(data, state, { chatCompletionSource = null, ov
             state.reasoning += data?.delta?.thinking || '';
         }
         return data?.delta?.text || '';
-    } else if ([chat_completion_sources.MAKERSUITE, chat_completion_sources.VERTEXAI, chat_completion_sources.OPENROUTER].includes(chat_completion_source)) {
-        console.log('hi')
-        // handle openrouter case
-        if (chat_completion_source === chat_completion_sources.OPENROUTER) {
-            console.log(data?.choices?.[0]?.delta, 'delta')
-            console.log(data?.choices?.[0]?.delta?.images?.[0], 'images[0]')
-            console.log(data?.choices?.[0]?.delta?.images?.[0].image_url.url, 'images[0].image_url.url')
-            const image = data?.choices?.[0]?.delta?.images?.[0].image_url.url
-            if (image) {
-                state.image = image;
-            }
-        } else {
-            const inlineData = data?.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData;
-            if (inlineData) {
-                state.image = `data:${inlineData.mimeType};base64,${inlineData.data}`;
-            }
-        }
+    } else if ([chat_completion_sources.MAKERSUITE, chat_completion_sources.VERTEXAI].includes(chat_completion_source)) {
         if (show_thoughts) {
             state.reasoning += (data?.candidates?.[0]?.content?.parts?.filter(x => x.thought)?.map(x => x.text)?.[0] || '');
         }
@@ -2478,6 +2465,17 @@ export function getStreamingReply(data, state, { chatCompletionSource = null, ov
         }
         return data.choices?.[0]?.delta?.content || '';
     } else if (chat_completion_source === chat_completion_sources.OPENROUTER) {
+        console.log(data?.choices?.[0]?.delta, 'delta')
+        console.log(data?.choices?.[0]?.delta?.images?.[0], 'images[0]')
+        console.log(data?.choices?.[0]?.delta?.images?.[0].image_url.url, 'images[0].image_url.url')
+        const image = data?.choices?.[0]?.delta?.images?.[0].image_url.url
+        if (image) {
+            state.image = image;
+        }
+        const inlineData = data?.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData;
+        if (inlineData) {
+            state.image = `data:${inlineData.mimeType};base64,${inlineData.data}`;
+        }
         if (show_thoughts) {
             state.reasoning += (data.choices?.filter(x => x?.delta?.reasoning)?.[0]?.delta?.reasoning || '');
         }
@@ -2801,10 +2799,12 @@ class Message {
         image = await this.compressImage(image);
 
         const quality = oai_settings.inline_image_quality || default_settings.inline_image_quality;
+        console.log('in addImage')
         this.content = [
             { type: 'text', text: textContent },
             { type: 'image_url', image_url: { 'url': image, 'detail': quality } },
         ];
+        // console.log('this.content', this.content)
 
         try {
             const tokens = await this.getImageTokenCost(image, quality);
@@ -5507,7 +5507,13 @@ export function isImageInliningSupported() {
         case chat_completion_sources.CLAUDE:
             return visionSupportedModels.some(model => oai_settings.claude_model.includes(model));
         case chat_completion_sources.OPENROUTER:
-            return (Array.isArray(model_list) && model_list.find(m => m.id === oai_settings.openrouter_model)?.architecture?.modality === 'text+image->text');
+            return (
+                Array.isArray(model_list) 
+                && (
+                    model_list.find(m => m.id === oai_settings.openrouter_model)?.architecture?.modality === 'text+image->text'
+                    || model_list.find(m => m.id === oai_settings.openrouter_model)?.architecture?.modality === 'text+image->text+image'
+                )
+            );
         case chat_completion_sources.CUSTOM:
             return true;
         case chat_completion_sources.MISTRALAI:
