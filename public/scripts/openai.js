@@ -923,20 +923,20 @@ async function populateChatHistory(messages, prompts, chatCompletion, type = nul
         }
 
 
-        // console.log('in zone, imageInlining is', imageInlining);
-        // console.log('in zone, chatPrompt.image is', chatPrompt.image);
-        // console.log('in zone, chatPrompt.role is', chatPrompt.role);
-        // console.log('in zone, messages.length is', messages.length);
-        // console.log('in zone, index is', index);
+        console.log('in zone, index is', index);
+        console.log('in zone, chatPrompt.image is', chatPrompt.image);
+        console.log('in zone, chatPrompt.content is', chatPrompt.content);
+        console.log('in zone, chatPrompt.role is', chatPrompt.role);
+        console.log('in zone, messages.length is', messages.length);
 
         if (imageInlining && chatPrompt.image) {
             await chatMessage.addImage(chatPrompt.image);
-        } else if (imageInlining && index === 0 && !chatPrompt.image && chatPrompt.role === 'user' && messages.length > 1) {
-            console.log('in zone, imageInlining is true, index is 0, chatPrompt.image is false, chatPrompt.role is user, messages.length is greater than 1');
+        } else if (imageInlining && index < chatPool.length - 1 && !chatPrompt.image && chatPrompt.role === 'user' && messages.length > 1) {
+            console.log('in zone, condition is met');
             // check if previous message is an assistant message with an image
-            const previousMessage = messages[1];
+            const previousMessage = chatPool[index + 1];
             if (previousMessage.role === 'assistant' && previousMessage.image) {
-                console.log('in zone, adding image to chatMessage');
+                console.log('in zone, adding image to chatMessage from previousMessage with content', previousMessage.content);
                 await chatMessage.addImage(previousMessage.image);
             }
         }
